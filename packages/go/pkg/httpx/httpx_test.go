@@ -90,6 +90,44 @@ func TestCORS(t *testing.T) {
 	}
 }
 
+func TestCORSPreflightEnvelope(t *testing.T) {
+	cors := httpx.CORS{
+		AllowedOrigins: []string{"https://a.example"},
+		Envelope:       httpx.Nested,
+	}
+	req := httptest.NewRequest(http.MethodOptions, "/", nil)
+	req.Header.Set("Origin", "https://evil.example")
+	rec := httptest.NewRecorder()
+	cors.Preflight(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403", rec.Code)
+	}
+	want := `{"error":{"code":"forbidden","message":"origin 不在白名单"}}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Fatalf("body = %q, want %q", got, want)
+	}
+}
+
+func TestCORSMiddlewareOptions(t *testing.T) {
+	cors := httpx.CORS{
+		AllowedOrigins: []string{"https://a.example"},
+		AllowHeaders:   []string{"Authorization", "X-Qtcloud-Tenant"},
+	}
+	h := cors.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		t.Fatal("OPTIONS 应被中间件短路")
+	}))
+	req := httptest.NewRequest(http.MethodOptions, "/apps", nil)
+	req.Header.Set("Origin", "https://a.example")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("status = %d, want 204", rec.Code)
+	}
+	if got := rec.Header().Get("Access-Control-Allow-Headers"); got != "Authorization, X-Qtcloud-Tenant" {
+		t.Fatalf("Allow-Headers = %q", got)
+	}
+}
+
 func TestIfMatchOK(t *testing.T) {
 	cases := []struct {
 		name   string

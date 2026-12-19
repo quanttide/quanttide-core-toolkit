@@ -346,95 +346,114 @@ func (f *fileStorage) DeletePrefix(prefix string) error {
 }
 
 // ListObjects 按前缀列举对象与子前缀。
+//
+// 语义与对象存储对齐：键以 / 结尾的目录占位（含嵌套文件的隐式父目录）也作为
+// 0 字节对象出现；prefix 不以 / 结尾时按「键前缀」匹配（可只命中部分文件名）。
 func (f *fileStorage) ListObjects(prefix, delimiter string) (Listing, error) {
-	k, err := safeObjectKey(strings.Trim(strings.TrimSpace(prefix), "/"))
+	listing := Listing{Objects: []Object{}, Prefixes: []string{}}
+	clean, err := safeObjectKey(prefix)
 	if err != nil {
 		return Listing{}, err
-	}
-	p := filepath.Join(f.root, filepath.FromSlash(k))
-	if k != "" {
-		p += string(filepath.Separator)
 	}
 
 	f.mu.RLock()
 	defer f.mu.RUnlock()
 
-	var listing Listing
-	if delimiter == "/" {
-		entries, err := os.ReadDir(p)
-		if err != nil {
-			if os.IsNotExist(err) {
-				return listing, nil
-			}
-			return listing, fmt.Errorf("storage: list %s: %w", prefix, err)
-		}
-		basePrefix := k
-		if basePrefix != "" {
-			basePrefix += "/"
-		}
-		for _, e := range entries {
-			full := basePrefix + e.Name()
-			if e.IsDir() {
-				listing.Prefixes = append(listing.Prefixes, full+"/")
-				continue
-			}
-			obj, err := statObjectFile(filepath.Join(p, e.Name()), full)
-			if err != nil {
-				return listing, err
-			}
-			listing.Objects = append(listing.Objects, obj)
-		}
-		sort.Slice(listing.Prefixes, func(i, j int) bool { return listing.Prefixes[i] < listing.Prefixes[j] })
-		sort.Slice(listing.Objects, func(i, j int) bool { return listing.Objects[i].Key < listing.Objects[j].Key })
-		return listing, nil
+	var root string
+	switch {
+	case clean == "":
+		root = f.root
+	case strings.HasSuffix(clean, "/"):
+		root = filepath.Join(f.root, filepath.FromSlash(strings.TrimSuffix(clean, "/")))
+	default:
+		root = filepath.Dir(filepath.Join(f.root, filepath.FromSlash(clean)))
 	}
 
-	err = filepath.WalkDir(p, func(path string, d fs.DirEntry, walkErr error) error {
+	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			if os.IsNotExist(walkErr) {
 				return nil
 			}
 			return walkErr
 		}
-		if d.IsDir() {
+		rel, relErr := filepath.Rel(f.root, p)
+		if relErr != nil {
+			return relErr
+		}
+		if rel == "." {
 			return nil
 		}
-		rel, err := filepath.Rel(f.root, path)
-		if err != nil {
-			return err
-		}
 		key := filepath.ToSlash(rel)
-		obj, err := statObjectFile(path, key)
-		if err != nil {
-			return err
+		info, statErr := d.Info()
+		if statErr != nil {
+			return statErr
 		}
-		listing.Objects = append(listing.Objects, obj)
+		size := int64(0)
+		etag := ""
+		if d.IsDir() {
+			// 遍历起点（root 自己）不算进结果；其余目录按「以 / 结尾的 0 字节对象」处理。
+			if p == root {
+				return nil
+			}
+			key += "/"
+		} else {
+			size = info.Size()
+			if raw, readErr := os.ReadFile(p); readErr == nil {
+				etag = md5Hex(raw)
+			}
+		}
+		if !strings.HasPrefix(key, clean) {
+			return nil
+		}
+		rest := strings.TrimPrefix(key, clean)
+		if delimiter == "/" {
+			if i := strings.Index(rest, "/"); i > 0 {
+				listing.Prefixes = append(listing.Prefixes, clean+rest[:i+1])
+				if d.IsDir() {
+					return fs.SkipDir
+				}
+				return nil
+			}
+		}
+		listing.Objects = append(listing.Objects, Object{
+			Key:       key,
+			Size:      size,
+			ETag:      etag,
+			UpdatedAt: info.ModTime(),
+		})
 		return nil
 	})
 	if err != nil {
 		if os.IsNotExist(err) {
-			return Listing{}, nil
+			return listing, nil
 		}
-		return Listing{}, fmt.Errorf("storage: walk %s: %w", prefix, err)
+		return Listing{}, fmt.Errorf("storage: list %s: %w", prefix, err)
 	}
+	listing.Prefixes = dedupSorted(listing.Prefixes)
 	sort.Slice(listing.Objects, func(i, j int) bool { return listing.Objects[i].Key < listing.Objects[j].Key })
 	return listing, nil
 }
 
+// dedupSorted 去重并排序子前缀。
+func dedupSorted(in []string) []string {
+	seen := make(map[string]struct{}, len(in))
+	out := make([]string, 0, len(in))
+	for _, v := range in {
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	sort.Strings(out)
+	return out
+}
+
 // Close 释放资源。
 func (f *fileStorage) Close() error { return nil }
-
-func statObjectFile(path, key string) (Object, error) {
-	info, err := os.Stat(path)
-	if err != nil {
-		return Object{}, fmt.Errorf("storage: stat %s: %w", key, err)
-	}
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return Object{}, fmt.Errorf("storage: read %s: %w", key, err)
-	}
-	return Object{Key: key, Size: int64(len(raw)), ETag: md5Hex(raw), UpdatedAt: info.ModTime()}, nil
-}
 
 func writeFileAtomic(p string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {

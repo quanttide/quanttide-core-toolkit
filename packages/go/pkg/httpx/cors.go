@@ -16,6 +16,7 @@ type CORS struct {
 	AllowHeaders   []string
 	AllowMethods   []string
 	MaxAge         string
+	Envelope       Envelope // 预检 403 的错误体形状，零值为 Flat
 }
 
 func (c CORS) headers() []string {
@@ -80,7 +81,7 @@ func (c CORS) apply(w http.ResponseWriter, r *http.Request) {
 func (c CORS) Preflight(w http.ResponseWriter, r *http.Request) {
 	origin := r.Header.Get("Origin")
 	if origin != "" && !c.originAllowed(origin) {
-		WriteError(w, Flat, http.StatusForbidden, "forbidden", "origin 不在白名单")
+		WriteError(w, c.Envelope, http.StatusForbidden, "forbidden", "origin 不在白名单")
 		return
 	}
 	c.apply(w, r)

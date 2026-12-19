@@ -107,6 +107,7 @@ CORS 与预检收进 `httpx`（或 `middleware`），白名单由构造参数注
 type CORS struct {
 	AllowedOrigins []string // 精确匹配；localhost/127.0.0.1 默认放行
 	AllowHeaders   []string
+	Envelope       Envelope // 预检 403 错误体，默认 Flat（qtcloud 用 Nested）
 }
 func (c CORS) Preflight(w http.ResponseWriter, r *http.Request)
 func (c CORS) Middleware(next http.Handler) http.Handler

@@ -154,8 +154,35 @@ func TestListObjects(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListObjects recursive: %v", err)
 	}
-	if len(all.Objects) != 3 {
+	if len(all.Objects) != 4 {
 		t.Fatalf("recursive objects = %v", all.Objects)
+	}
+
+	// 部分前缀（不以 / 结尾）按对象键前缀匹配
+	partial, err := s.ListObjects("a/on", "")
+	if err != nil {
+		t.Fatalf("ListObjects partial: %v", err)
+	}
+	if len(partial.Objects) != 1 || partial.Objects[0].Key != "a/one.txt" {
+		t.Fatalf("partial objects = %v", partial.Objects)
+	}
+
+	// 目录占位（以 / 结尾的 0 字节对象）也出现在递归对象列表里
+	if err := s.PutObject("dir/placeholder/", nil); err != nil {
+		t.Fatalf("PutObject dir placeholder: %v", err)
+	}
+	all, err = s.ListObjects("", "")
+	if err != nil {
+		t.Fatalf("ListObjects with dir placeholder: %v", err)
+	}
+	found := false
+	for _, obj := range all.Objects {
+		if obj.Key == "dir/placeholder/" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("目录占位未出现在列举结果: %v", all.Objects)
 	}
 }
 

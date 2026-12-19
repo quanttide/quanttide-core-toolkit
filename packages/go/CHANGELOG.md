@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.0-alpha.2] - 2026-12-19
+
+### Fixed
+
+- `pkg/storage` file 驱动 `ListObjects` 与对象存储语义对齐：目录占位（键以 `/` 结尾）进入对象列表，支持非 `/` 结尾的部分前缀匹配
+
+### Added
+
+- `pkg/httpx` `CORS.Envelope` 可选预检 403 错误体形状（默认 `Flat`，qtcloud 用 `Nested`）
+
 ## [0.1.0-alpha.1] - 2026-12-19
 
 首个 alpha：provider 通用层落地。
