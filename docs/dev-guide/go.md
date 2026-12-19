@@ -241,21 +241,36 @@ func (h *Handler[T]) Register(mux *http.ServeMux, base string) // 注册 GET/POS
 给 `qtclass` 的 `learn` / `pay` 客户端与 `qtcloud` 的 `workprovider` 客户端一个公共骨架（超时、Bearer 注入、错误映射）：
 
 ```go
+type TokenSource func(ctx context.Context) (string, error) // 动态令牌（如服务 JWT）
+
 type Config struct {
-	BaseURL     string
-	Token       string        // 可选；为空不发
-	TokenHeader string        // 默认 Authorization
-	Timeout     time.Duration // 默认 5s
+	BaseURL     string        // 可选；为空不发
+	Token       string        // 静态令牌；TokenSource 优先，取空时回退
+	TokenHeader string        // 静态令牌头，默认 Authorization；动态令牌固定走 Authorization
+	TokenSource TokenSource   // 动态令牌以 Authorization: Bearer 发送
+	Timeout     time.Duration // 默认 5s（未给 HTTP 时）
+	HTTP        *http.Client  // 可选；流式响应可不设超时
+}
+type Request struct {
+	Method string
+	Path   string
+	Query  url.Values
+	Body   any
+	Header http.Header
 }
 type Client struct{ /* ... */ }
 func New(cfg Config) *Client
+func (c *Client) DoRaw(ctx context.Context, req Request) (*http.Response, error) // 流式/原始响应
+func (c *Client) DoJSON(ctx context.Context, req Request, out any) error
+func (c *Client) Do(ctx context.Context, method, path string, body, out any) error
 func (c *Client) GetJSON(ctx context.Context, path string, out any) error
 func (c *Client) PostJSON(ctx context.Context, path string, body, out any) error
 
-// 上游失败保留状态码与响应体，交 handler 决定映射成 404/409/502/503。
+// 上游失败保留状态码、错误码与响应体，交 handler 决定映射成 404/409/502/503。
 type APIError struct {
 	StatusCode int
 	Code       string
+	Message    string
 	Body       []byte
 }
 func (e *APIError) Error() string

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.3] - 2026-12-19
+
+### Added
+
+- `pkg/upstream`：`TokenSource` 动态令牌源（优先 `Authorization: Bearer`，取空回退静态 `Token`/`TokenHeader`）、`Request` + `DoRaw`/`DoJSON` 支持查询参数、额外请求头与流式原始响应
+- `pkg/upstream` `APIError` 解析补齐：嵌套错误体同时取 `message`，非 JSON 错误回文本并限长
+
 ## [0.1.0-alpha.2] - 2026-12-19
 
 ### Fixed
