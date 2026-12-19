@@ -8,8 +8,13 @@ String envKey(String app, StorageCategory category) =>
     '${app.toUpperCase().replaceAll('-', '_')}_${category.name.toUpperCase()}_HOME';
 
 /// 平台默认路径，不含环境变量覆写、也不创建目录。
-String defaultDir(String app, StorageCategory category, {String vendor = 'quanttide'}) {
-  final env = Platform.environment;
+String defaultDir(
+  String app,
+  StorageCategory category, {
+  String vendor = 'quanttide',
+  Map<String, String>? providedEnv,
+}) {
+  final env = providedEnv ?? Platform.environment;
   final home = env['HOME'] ?? env['USERPROFILE'] ?? '.';
 
   if (Platform.isWindows) {
@@ -62,7 +67,7 @@ String defaultDir(String app, StorageCategory category, {String vendor = 'quantt
 
 String _makeDir(String path) {
   final dir = Directory(path);
-  dir.create(recursive: true);
+  dir.createSync(recursive: true);
   return dir.path;
 }
 
@@ -76,9 +81,9 @@ class LocalStorage {
   final String vendor;
   final Map<String, String> _env;
 
-  /// 平台默认路径，不读环境变量覆写、不建目录。
+  /// 平台默认路径，不读覆写键（XDG_* 等平台约定仍读）、不建目录。
   String defaultDirOf(StorageCategory category) =>
-      defaultDir(app, category, vendor: vendor);
+      defaultDir(app, category, vendor: vendor, providedEnv: _env);
 
   /// 取某类目录：环境变量覆写在先，平台默认在后；取用即创建。
   String dir(StorageCategory category) {

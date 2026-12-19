@@ -5,11 +5,14 @@ import 'package:test/test.dart';
 
 void main() {
   test('六类目录都建在应用名下', () {
-    final store = LocalStorage('my-app', env: {});
+    // 固定 HOME，避免 CI 上 HOME 缺失时路径落到当前目录、判定看运气
+    final home = Directory.systemTemp.createTempSync('core-home-').path;
+    final store = LocalStorage('my-app', env: {'HOME': home, 'USERPROFILE': home});
     for (final category in StorageCategory.values) {
       final path = store.dir(category);
-      expect(path, contains('my-app'));
-      expect(Directory(path).existsSync(), isTrue);
+      expect(path, contains('my-app'), reason: '${category.name}: $path');
+      expect(path, startsWith(home), reason: '${category.name}: $path');
+      expect(Directory(path).existsSync(), isTrue, reason: '${category.name}: $path');
     }
   });
 

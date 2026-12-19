@@ -48,26 +48,43 @@ pub fn env_key(app: &str, category: Category) -> String {
     )
 }
 
-fn from_env(key: &str) -> Option<String> {
+/// 取环境变量：进程环境，或由 `Storage::with_env` 注入的取值函数。
+pub type GetEnv = fn(&str) -> Option<String>;
+
+fn process_env(key: &str) -> Option<String> {
     env::var(key).ok().filter(|v| !v.is_empty())
 }
 
-fn home() -> PathBuf {
-    from_env("HOME")
-        .or_else(|| from_env("USERPROFILE"))
+fn from(getenv: GetEnv, key: &str) -> Option<String> {
+    getenv(key).filter(|v| !v.is_empty())
+}
+
+fn home(getenv: GetEnv) -> PathBuf {
+    from(getenv, "HOME")
+        .or_else(|| from(getenv, "USERPROFILE"))
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// 平台默认路径，不含环境变量覆写、也不创建目录。
+/// 平台默认路径，只读平台约定（XDG_* 等），不含覆写键、也不创建目录。
 pub fn default_dir(app: &str, category: Category, vendor: &str) -> PathBuf {
-    let home = home();
+    default_dir_with_env(app, category, vendor, process_env)
+}
+
+/// 同 `default_dir`，环境由调用方给。
+pub fn default_dir_with_env(
+    app: &str,
+    category: Category,
+    vendor: &str,
+    getenv: GetEnv,
+) -> PathBuf {
+    let home = home(getenv);
 
     if cfg!(windows) {
-        let app_data = from_env("APPDATA")
+        let app_data = from(getenv, "APPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(|| home.join("AppData").join("Roaming"));
-        let local = from_env("LOCALAPPDATA")
+        let local = from(getenv, "LOCALAPPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(|| home.join("AppData").join("Local"));
         return match category {
@@ -101,7 +118,8 @@ pub fn default_dir(app: &str, category: Category, vendor: &str) -> PathBuf {
         };
     }
 
-    let xdg = |key: &str, fallback: PathBuf| from_env(key).map(PathBuf::from).unwrap_or(fallback);
+    let xdg =
+        |key: &str, fallback: PathBuf| from(getenv, key).map(PathBuf::from).unwrap_or(fallback);
     match category {
         Category::Config => xdg("XDG_CONFIG_HOME", home.join(".config")).join(app),
         Category::Data => xdg("XDG_DATA_HOME", home.join(".local").join("share"))
@@ -117,7 +135,7 @@ pub fn default_dir(app: &str, category: Category, vendor: &str) -> PathBuf {
             .join(vendor)
             .join(app)
             .join("log"),
-        Category::Runtime => match from_env("XDG_RUNTIME_DIR") {
+        Category::Runtime => match from(getenv, "XDG_RUNTIME_DIR") {
             Some(dir) => PathBuf::from(dir).join(vendor).join(app),
             None => xdg("XDG_CACHE_HOME", home.join(".cache"))
                 .join(vendor)
@@ -137,6 +155,7 @@ fn make_dir(path: &Path) -> std::io::Result<PathBuf> {
 pub struct Storage {
     app: String,
     vendor: String,
+    getenv: GetEnv,
 }
 
 impl Storage {
@@ -145,12 +164,19 @@ impl Storage {
         Self {
             app: app.into(),
             vendor: String::from("quanttide"),
+            getenv: process_env,
         }
     }
 
     /// 覆写厂商名（目录层级里的上一级）。
     pub fn with_vendor(mut self, vendor: impl Into<String>) -> Self {
         self.vendor = vendor.into();
+        self
+    }
+
+    /// 覆写环境取值函数；测试用，生产走进程环境。
+    pub fn with_env(mut self, getenv: GetEnv) -> Self {
+        self.getenv = getenv;
         self
     }
 
@@ -161,12 +187,12 @@ impl Storage {
 
     /// 平台默认路径，不读环境变量覆写、不建目录。
     pub fn default_dir(&self, category: Category) -> PathBuf {
-        default_dir(&self.app, category, &self.vendor)
+        default_dir_with_env(&self.app, category, &self.vendor, self.getenv)
     }
 
     /// 取某类目录：环境变量覆写在先，平台默认在后；取用即创建。
     pub fn dir(&self, category: Category) -> std::io::Result<PathBuf> {
-        let path = match from_env(&self.env_key(category)) {
+        let path = match from(self.getenv, &self.env_key(category)) {
             Some(override_dir) => PathBuf::from(override_dir),
             None => self.default_dir(category),
         };

@@ -20,10 +20,14 @@ export function envKey(app: string, category: Category): string {
   return `${app.toUpperCase().replace(/-/g, '_')}_${category.toUpperCase()}_HOME`
 }
 
-/** 平台默认路径，不含环境变量覆写、也不创建目录。 */
-export function defaultDir(app: string, category: Category, vendor = 'quanttide'): string {
-  const home = homedir()
-  const env = process.env
+/** 平台默认路径，只读平台约定（XDG_* 等），不含覆写键、也不创建目录。 */
+export function defaultDir(
+  app: string,
+  category: Category,
+  vendor = 'quanttide',
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const home = env.HOME ?? env.USERPROFILE ?? homedir()
   switch (platform()) {
     case 'win32': {
       const appData = env.APPDATA ?? join(home, 'AppData', 'Roaming')
@@ -102,7 +106,7 @@ export class LocalStorage {
 
   /** 平台默认路径，不读环境变量覆写、不建目录。 */
   defaultDir(category: Category): string {
-    return defaultDir(this.app, category, this.vendor)
+    return defaultDir(this.app, category, this.vendor, this.env)
   }
 
   /** 取某类目录：环境变量覆写在先，平台默认在后；取用即创建。 */
