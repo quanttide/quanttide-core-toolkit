@@ -16,6 +16,7 @@
 - 新增质量门禁 `verify-{go,typescript,dart,rust,react}.yml`
 - 补仓库根 `LICENSE`（Apache-2.0，与各包一致）
 - 新增 Go 服务端核心框架规划 [`docs/dev-guide/go.md`](docs/dev-guide/go.md)：收口 provider 的 router / handler / storage 等样板（`httpx`、`config`、`server`、`storage`、`storage/oss`、`repo`、`crud`、`upstream`），持久层统一命名 Storage
+- Go 包落地 provider 通用层（P0）：`packages/go/pkg/{httpx,config,server,storage,storage/oss,repo,crud,upstream}`，带 table-driven 单测；`go build/vet/test` 全绿
 
 ### Removed
 

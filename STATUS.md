@@ -7,7 +7,7 @@
 | 包 | 包名 | 版本 | 已发布 | 内容 |
 |---|---|---|---|---|
 | `packages/python` | `quanttide-core` | 0.3.0 | 否 | 旧方案实现（`LocalStorage` + 标准字段），待清 |
-| `packages/go` | `quanttide_core` | 0.1.0-alpha.1 | 否 | 空骨架 |
+| `packages/go` | `quanttide_core` | 0.1.0-alpha.1 | 否 | provider 通用层（httpx / config / server / storage / repo / crud / upstream） |
 | `packages/typescript` | `quanttide-core` | 0.1.0-alpha.1 | 否 | 空骨架 |
 | `packages/dart` | `quanttide_core` | 0.1.0-alpha.1 | 否 | 空骨架 |
 | `packages/rust` | `quanttide-core` | 0.1.0-alpha.1 | 否 | 空骨架 |

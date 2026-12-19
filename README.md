@@ -13,7 +13,7 @@ core 只放「每个应用都要自己写一遍、写出来还各不相同」的
 
 | 包 | 语言 | 包名 | 版本 | 现状 |
 |---|---|---|---|---|
-| [`packages/go`](packages/go) | Go | `quanttide_core` | `0.1.0-alpha.1` | 空骨架（只有包声明） |
+| [`packages/go`](packages/go) | Go | `quanttide_core` | `0.1.0-alpha.1` | provider 通用层（httpx / config / server / storage / repo / crud / upstream） |
 | [`packages/typescript`](packages/typescript) | TypeScript | `quanttide-core` | `0.1.0-alpha.1` | 空骨架（空入口） |
 | [`packages/dart`](packages/dart) | Dart | `quanttide_core` | `0.1.0-alpha.1` | 空骨架（只有库声明） |
 | [`packages/rust`](packages/rust) | Rust | `quanttide-core` | `0.1.0-alpha.1` | 空骨架（只有库声明） |

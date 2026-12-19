@@ -5,6 +5,8 @@
 > 定位遵循仓库 README：core 只放机制、不放领域模型、不依赖任何 toolkit；下游按需选包，不强制。本文以 `qtclass-provider` 与 `qtcloud-provider` 为样本，结论对整个 provider 舰队成立。
 >
 > 命名：持久层一律叫 **Storage**（`storage`），不用 `store`——它是零售领域词，且本组织惯例为 Storage。
+>
+> 实施状态：P0（契约冻结与模块落地）已完成，代码在 [`packages/go/pkg`](../../packages/go/pkg)，带单测；后续按第 6 节迁移到各 provider。
 
 ## 1. 现状：重复证据
 
