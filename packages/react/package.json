@@ -1,6 +1,6 @@
 {
   "name": "react-quanttide-core",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.1",
   "description": "量潮核心标准库的 React 绑定（待有可绑定的界面机制再收内容）",
   "type": "module",
   "main": "./dist/index.js",

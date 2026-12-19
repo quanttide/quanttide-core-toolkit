@@ -1,6 +1,6 @@
 # 量潮核心标准库（quanttide-core-toolkit）
 
-量潮核心标准库——各应用与工具共用的底层机制：本地目录、标准字段。
+量潮核心标准库——各应用与工具共用的底层机制。方案待定，包先占位。
 
 ## 定位
 
@@ -11,16 +11,16 @@ core 只放「每个应用都要自己写一遍、写出来还各不相同」的
 
 ## 包清单
 
-| 包 | 语言 | 包名 | 说明 |
-|---|---|---|---|
-| [`packages/python`](packages/python) | Python | `quanttide-core` | 本地目录 `LocalStorage` 与标准字段 |
-| [`packages/go`](packages/go) | Go | `quanttide_core` | 本地目录 `Storage` |
-| [`packages/typescript`](packages/typescript) | TypeScript | `quanttide-core` | 本地目录 `LocalStorage` |
-| [`packages/dart`](packages/dart) | Dart | `quanttide_core` | 本地目录 `LocalStorage` |
-| [`packages/rust`](packages/rust) | Rust | `quanttide-core` | 本地目录 `Storage` |
-| [`packages/react`](packages/react) | React | `react-quanttide-core` | React 绑定（占位，待有可绑定的机制） |
+| 包 | 语言 | 包名 | 版本 | 现状 |
+|---|---|---|---|---|
+| [`packages/go`](packages/go) | Go | `quanttide_core` | `0.1.0-alpha.1` | 空骨架（只有包声明） |
+| [`packages/typescript`](packages/typescript) | TypeScript | `quanttide-core` | `0.1.0-alpha.1` | 空骨架（空入口） |
+| [`packages/dart`](packages/dart) | Dart | `quanttide_core` | `0.1.0-alpha.1` | 空骨架（只有库声明） |
+| [`packages/rust`](packages/rust) | Rust | `quanttide-core` | `0.1.0-alpha.1` | 空骨架（只有库声明） |
+| [`packages/react`](packages/react) | React | `react-quanttide-core` | `0.1.0-alpha.1` | 空骨架（空入口） |
+| [`packages/python`](packages/python) | Python | `quanttide-core` | `0.3.0` | 旧方案实现仍在（`LocalStorage` 与标准字段），待清 |
 
-各语言包独立发布、互不依赖；同一份机制在六种语言上一个口径。
+五个新包一律留空：旧方案（base / index 时期的 storage、fields）不再往新语言上搬，等 core 的新方案定下来再收实现。各语言包独立发布、互不依赖。
 
 ## 历史包
 
@@ -43,11 +43,13 @@ quanttide-core-toolkit/
 
 ```bash
 cd packages/python && uv sync --dev && uv run pytest
-cd packages/go && go test ./...
-cd packages/typescript && npm ci && npm test
-cd packages/dart && dart pub get && dart test
-cd packages/rust && cargo test
+cd packages/go && go vet ./...
+cd packages/typescript && npm ci && npm run typecheck
+cd packages/dart && dart pub get && dart analyze
+cd packages/rust && cargo clippy --all-targets -- -D warnings
 ```
+
+五个新包无实现，故无测试；python 仍是旧方案的实现，`pytest` 跑它的 29 个用例。
 
 ## 命名沿革
 

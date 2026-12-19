@@ -12,15 +12,16 @@
 
 ### Added
 
-- 新增 Go 包 `packages/go`（`Storage` 六类目录、平台默认路径、环境变量覆写、`WithVendor`）
-- 新增 TypeScript 包 `packages/typescript`（npm `quanttide-core`，`LocalStorage` 同套六类目录）
-- 新增 Dart 包 `packages/dart`（`quanttide_core`，同套六类目录）
-- 新增 Rust 包 `packages/rust`（crate `quanttide-core`，同套六类目录）
-- 新增 React 绑定包 `packages/react`（npm `react-quanttide-core`）：占位骨架，core 目前没有需要 React 封装的界面行为
+- 新增 Go 包 `packages/go`（`0.1.0-alpha.1`）、TypeScript 包 `packages/typescript`（`0.1.0-alpha.1`）、Dart 包 `packages/dart`（`0.1.0-alpha.1`）、Rust 包 `packages/rust`（`0.1.0-alpha.1`）、React 绑定包 `packages/react`（`0.1.0-alpha.1`）：一律空骨架，只留包声明与空入口，无实现
 - 新增质量门禁 `verify-{go,typescript,dart,rust,react}.yml`
 - 补仓库根 `LICENSE`（Apache-2.0，与各包一致）
+
+### Removed
+
+- 五个新语言包中原先照搬 python 旧方案的实现全部清掉（六类目录、平台默认路径、环境变量覆写、`vendor` 选项及其测试）——旧方案不往新语言上搬，等 core 的新方案定下来再收
 
 ### Notes
 
 - `packages/django`、`packages/flutter` 不属于六种语言，原样保留、各自版本线不动，去留待定
 - `docs/{spec,dev,user}` 三份本地目录文档与 `packages/python/docs` 重复，且写的是改名前的包名，待清
+- `packages/python` 仍是旧方案的实现（`LocalStorage` 与标准字段，29 个用例），清不清待定

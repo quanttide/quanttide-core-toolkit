@@ -4,4 +4,4 @@
 
 ### Added
 
-- 首版：`Storage` 六类目录（config / data / state / cache / log / runtime）、平台默认路径（XDG / macOS / Windows）、环境变量覆写、`WithVendor`、`Dir` 与 `DefaultDir`
+- 首版骨架（`0.1.0-alpha.1`）：`packages/go` 只留包声明，无实现

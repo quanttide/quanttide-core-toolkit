@@ -1,5 +1,4 @@
-//! 量潮核心标准库：跨平台本地目录。六类目录对齐 Python 包的 `LocalStorage`。
-
-mod storage;
-
-pub use storage::{Category, GetEnv, Storage, default_dir, default_dir_with_env, env_key};
+//! 量潮核心标准库的 Rust 包。
+//!
+//! 现状为空：旧方案（base / index 时期的 `LocalStorage` 与标准字段）已清空，
+//! 等 core 的新方案定下来再收实现。

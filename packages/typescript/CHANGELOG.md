@@ -4,4 +4,4 @@
 
 ### Added
 
-- 首版：`LocalStorage` 六类目录（config / data / state / cache / log / runtime）、平台默认路径（XDG / macOS / Windows）、环境变量覆写、`vendor` 选项、`dir` 与 `defaultDir`
+- 首版骨架（`0.1.0-alpha.1`）：`packages/typescript` 只有空的公开入口，无实现

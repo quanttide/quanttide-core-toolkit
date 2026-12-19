@@ -4,4 +4,4 @@
 
 ### Added
 
-- 首版：`LocalStorage` 六类目录（config / data / state / cache / log / runtime）、平台默认路径（XDG / macOS / Windows）、环境变量覆写、`vendor` 选项、`dir` 与 `defaultDirOf`
+- 首版骨架（`0.1.0-alpha.1`）：`packages/dart` 只有库声明，无实现

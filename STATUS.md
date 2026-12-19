@@ -6,12 +6,12 @@
 
 | 包 | 包名 | 版本 | 已发布 | 内容 |
 |---|---|---|---|---|
-| `packages/python` | `quanttide-core` | 0.3.0 | 否 | `LocalStorage` 六类目录 + 标准字段 |
-| `packages/go` | `quanttide_core` | 0.1.0（未打标签） | 否 | `Storage` 六类目录 |
-| `packages/typescript` | `quanttide-core` | 0.1.0 | 否 | `LocalStorage` 六类目录 |
-| `packages/dart` | `quanttide_core` | 0.1.0 | 否 | `LocalStorage` 六类目录 |
-| `packages/rust` | `quanttide-core` | 0.1.0 | 否 | `Storage` 六类目录 |
-| `packages/react` | `react-quanttide-core` | 0.1.0 | 否 | 占位骨架 |
+| `packages/python` | `quanttide-core` | 0.3.0 | 否 | 旧方案实现（`LocalStorage` + 标准字段），待清 |
+| `packages/go` | `quanttide_core` | 0.1.0-alpha.1 | 否 | 空骨架 |
+| `packages/typescript` | `quanttide-core` | 0.1.0-alpha.1 | 否 | 空骨架 |
+| `packages/dart` | `quanttide_core` | 0.1.0-alpha.1 | 否 | 空骨架 |
+| `packages/rust` | `quanttide-core` | 0.1.0-alpha.1 | 否 | 空骨架 |
+| `packages/react` | `react-quanttide-core` | 0.1.0-alpha.1 | 否 | 空骨架 |
 
 遗留包不在上表：`packages/django`（`django-quanttide` 0.1.0-beta.6）、`packages/flutter`（`flutter_quanttide` 0.2.0-alpha.2）。
 

@@ -1,2 +1,4 @@
-export { CATEGORIES, LocalStorage, defaultDir, envKey } from './storage.js'
-export type { Category, StorageOptions } from './storage.js'
+// 量潮核心标准库的 TypeScript 包。
+// 现状为空：旧方案（base / index 时期的 LocalStorage 与标准字段）已清空，
+// 等 core 的新方案定下来再收实现。
+export {}

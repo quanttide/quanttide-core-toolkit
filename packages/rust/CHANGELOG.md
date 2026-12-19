@@ -4,4 +4,4 @@
 
 ### Added
 
-- 首版：`Storage` 六类目录（config / data / state / cache / log / runtime）、平台默认路径（XDG / macOS / Windows）、环境变量覆写、`with_vendor`、`dir` 与 `default_dir`
+- 首版骨架（`0.1.0-alpha.1`）：`packages/rust` 只有库声明，无实现
