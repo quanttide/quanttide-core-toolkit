@@ -16,7 +16,10 @@ func TestDirsCreatedUnderAppName(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	t.Setenv("XDG_RUNTIME_DIR", "")
+	// CI 上 XDG_* 可能已指向 runner 的 ~/.config 等；清掉才落到临时 HOME
+	for _, key := range []string{"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"} {
+		t.Setenv(key, "")
+	}
 	store := core.NewStorage("my-app")
 	for _, c := range categories {
 		path, err := store.Dir(c)
@@ -56,6 +59,9 @@ func TestEnvKeyNormalizesAppName(t *testing.T) {
 
 func TestVendorOption(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	for _, key := range []string{"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"} {
+		t.Setenv(key, "")
+	}
 	store := core.NewStorage("my-app", core.WithVendor("acme"))
 	if strings.Contains(store.DefaultDir("data"), "quanttide") {
 		t.Errorf("vendor 应换成 acme: %s", filepath.Base(store.DefaultDir("data")))
