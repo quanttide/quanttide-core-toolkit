@@ -58,6 +58,8 @@ type App struct {
 	writeTimeout      time.Duration
 	idleTimeout       time.Duration
 	shutdownTimeout   time.Duration
+
+	middlewares []func(http.Handler) http.Handler
 }
 
 // New 创建 App；默认超时取保守值。
@@ -90,6 +92,24 @@ func (a *App) Mount(regs ...Registrar) {
 	}
 }
 
+// Use 追加中间件；按声明顺序自外向内包裹，Run 时生效。
+func (a *App) Use(mw ...func(http.Handler) http.Handler) {
+	for _, m := range mw {
+		if m != nil {
+			a.middlewares = append(a.middlewares, m)
+		}
+	}
+}
+
+// Handler 返回套上全部中间件后的最终处理器。
+func (a *App) Handler() http.Handler {
+	h := http.Handler(a.Mux)
+	for i := len(a.middlewares) - 1; i >= 0; i-- {
+		h = a.middlewares[i](h)
+	}
+	return h
+}
+
 // Healthz 挂 GET /healthz。detail 为 nil 时回纯文本 "ok\n"；
 // 非 nil 时回 JSON，内容由 detail 决定（如带上存储驱动）。
 func (a *App) Healthz(detail func() map[string]any) {
@@ -111,7 +131,7 @@ func (a *App) Healthz(detail func() map[string]any) {
 func (a *App) Run(ctx context.Context, addr string) error {
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           a.Mux,
+		Handler:           a.Handler(),
 		ReadHeaderTimeout: a.readHeaderTimeout,
 		ReadTimeout:       a.readTimeout,
 		WriteTimeout:      a.writeTimeout,

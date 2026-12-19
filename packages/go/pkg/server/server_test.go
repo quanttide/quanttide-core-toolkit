@@ -62,6 +62,25 @@ func TestHealthzDetail(t *testing.T) {
 	}
 }
 
+func TestUseMiddleware(t *testing.T) {
+	app := server.New()
+	app.Handle("GET /x", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+
+	called := false
+	app.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			called = true
+			next.ServeHTTP(w, r)
+		})
+	})
+
+	rec := httptest.NewRecorder()
+	app.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/x", nil))
+	if rec.Code != http.StatusOK || !called {
+		t.Fatalf("status = %d, called = %v", rec.Code, called)
+	}
+}
+
 func TestRunGraceful(t *testing.T) {
 	app := server.New()
 	ctx, cancel := context.WithCancel(context.Background())
