@@ -37,7 +37,7 @@ class LocalStorage:
     遵循各平台规范（XDG、macOS、Windows）。
 
     用法:
-        >>> from quanttide import LocalStorage
+        >>> from quanttide_core import LocalStorage
         >>> store = LocalStorage("my-app")
         >>> isinstance(store.data_dir, Path)
         True

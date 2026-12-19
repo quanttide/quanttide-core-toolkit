@@ -1,17 +1,19 @@
-# quanttide
+# quanttide-core
 
-量潮基础标准库的 Python SDK。
+量潮核心标准库的 Python SDK：跨平台本地目录与标准字段，供各应用与工具复用。
 
 ## 安装
 
 ```bash
-pip install quanttide
+pip install quanttide-core
 ```
 
-## 快速开始
+## 本地目录
+
+`LocalStorage` 给出配置、数据、状态、缓存、日志、运行时六个标准目录，遵循各平台规范（XDG、macOS、Windows），首次取用即创建（权限 0700）：
 
 ```python
-from quanttide import LocalStorage
+from quanttide_core import LocalStorage
 
 store = LocalStorage("my-app")
 data_dir = store.data_dir
@@ -21,55 +23,30 @@ data_dir = store.data_dir
 # Windows: %APPDATA%/quanttide/my-app/
 ```
 
+环境变量可覆写任一类目录（应用名大写、连字符换下划线）：`MY_APP_DATA_HOME`、`MY_APP_CONFIG_HOME`、`MY_APP_STATE_HOME`、`MY_APP_CACHE_HOME`、`MY_APP_LOG_HOME`、`MY_APP_RUNTIME_HOME`。运行时目录不可用时回退到 `cache/run`。
+
+## 标准字段
+
 标准字段与 Pydantic 模型搭配使用：
 
 ```python
 from pydantic import BaseModel
-from quanttide import IdField, NameField, TitleField
+from quanttide_core import IdField, NameField, TitleField
 
 class Project(BaseModel):
     id: IdField
     name: NameField
-    title: TitleField | None = None
+    title: TitleField
 ```
-
-## API
-
-### LocalStorage
-
-| 属性 | 返回值 | 说明 |
-|------|--------|------|
-| `config_dir` | `Path` | 配置目录 |
-| `data_dir` | `Path` | 数据目录 |
-| `state_dir` | `Path` | 状态目录 |
-| `cache_dir` | `Path` | 缓存目录 |
-| `log_dir` | `Path` | 日志目录 |
-| `runtime_dir` | `Path` | 运行时目录 |
-
-### 标准字段
-
-| 字段类 | Python 类型 | 说明 |
-|--------|-------------|------|
-| `IdField` | `UUID` | 全局唯一主键 |
-| `NameField` | `str`（≤100） | 唯一标识名 |
-| `OrderField` | `int`（≥1） | 排序序号 |
-| `LabelField` | `str`（≤50） | 显示标签 |
-| `TitleField` | `str`（≤255） | 完整标题 |
-| `DescriptionField` | `str` | 描述 |
-| `CreatedAtField` | `datetime` | 创建时间 |
-| `UpdatedAtField` | `datetime` | 最后更新时间 |
 
 ## 开发
 
 ```bash
 uv sync --dev
-uv run pytest --cov=src/   # 含 doctest
 uv run ruff check src/ tests/
+uv run pytest --cov=src/
 ```
 
-## 相关文档
+## 许可
 
-- [标准字段](/docs/spec/standard_fields.md) — 跨语言规范
-- [存储使用手册](docs/storage.md) — LocalStorage 用法
-- [字段使用手册](docs/fields.md) — 标准字段用法
-- [存储规范](/docs/spec/local_storage.md)
+[Apache-2.0](https://github.com/quanttide/quanttide-core-toolkit/blob/main/LICENSE)

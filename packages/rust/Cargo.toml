@@ -1,0 +1,14 @@
+[package]
+name = "quanttide-core"
+version = "0.1.0"
+edition = "2024"
+description = "量潮核心标准库 Rust 包：跨平台本地目录"
+license = "Apache-2.0"
+repository = "https://github.com/quanttide/quanttide-core-toolkit"
+readme = "README.md"
+keywords = ["quanttide", "core", "toolkit"]
+categories = ["development-tools"]
+
+[lib]
+name = "quanttide_core"
+path = "src/lib.rs"

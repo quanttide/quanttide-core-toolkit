@@ -1,0 +1,22 @@
+name: ci-rust
+on:
+  push:
+    branches: [main]
+    paths: ['packages/rust/**']
+  pull_request:
+    branches: [main]
+    paths: ['packages/rust/**']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test

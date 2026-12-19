@@ -29,3 +29,12 @@ build/
 .packages
 build/
 doc/api/
+
+# Rust
+target/
+
+# Dart
+.dart_tool/
+
+# Node
+node_modules/

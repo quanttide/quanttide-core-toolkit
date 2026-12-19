@@ -5,7 +5,7 @@
 ## 用法
 
 ```python
-from quanttide import LocalStorage
+from quanttide_core import LocalStorage
 
 store = LocalStorage("my-app")
 ```

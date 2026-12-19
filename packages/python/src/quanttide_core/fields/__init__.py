@@ -4,7 +4,7 @@
 
 用法:
     >>> from pydantic import BaseModel
-    >>> from quanttide import IdField, NameField, TitleField
+    >>> from quanttide_core import IdField, NameField, TitleField
 
     >>> class Project(BaseModel):
     ...     id: IdField

@@ -8,7 +8,7 @@ class CreatedAtField:
     用法:
         >>> from datetime import datetime
         >>> from pydantic import BaseModel
-        >>> from quanttide import CreatedAtField
+        >>> from quanttide_core import CreatedAtField
         >>> class M(BaseModel):
         ...     created_at: CreatedAtField
         >>> m = M(created_at=datetime(2026, 5, 20))
@@ -29,7 +29,7 @@ class UpdatedAtField:
     用法:
         >>> from datetime import datetime
         >>> from pydantic import BaseModel
-        >>> from quanttide import UpdatedAtField
+        >>> from quanttide_core import UpdatedAtField
         >>> class M(BaseModel):
         ...     updated_at: UpdatedAtField
         >>> m = M(updated_at=datetime(2026, 5, 20))

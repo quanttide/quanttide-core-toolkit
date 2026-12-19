@@ -1,0 +1,20 @@
+name: ci-dart
+on:
+  push:
+    branches: [main]
+    paths: ['packages/dart/**']
+  pull_request:
+    branches: [main]
+    paths: ['packages/dart/**']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/dart
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get
+      - run: dart analyze
+      - run: dart test

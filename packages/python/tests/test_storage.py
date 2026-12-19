@@ -3,8 +3,8 @@ from unittest.mock import PropertyMock, patch
 
 import pytest
 
-from quanttide import LocalStorage
-from quanttide.storage import _make_dir
+from quanttide_core import LocalStorage
+from quanttide_core.storage import _make_dir
 
 
 class TestLocalStorage:

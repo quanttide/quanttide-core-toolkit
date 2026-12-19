@@ -7,7 +7,7 @@ class TitleField:
 
     用法:
         >>> from pydantic import BaseModel
-        >>> from quanttide import TitleField
+        >>> from quanttide_core import TitleField
         >>> class M(BaseModel):
         ...     title: TitleField
         >>> m = M(title="My Project")
@@ -27,7 +27,7 @@ class DescriptionField:
 
     用法:
         >>> from pydantic import BaseModel
-        >>> from quanttide import DescriptionField
+        >>> from quanttide_core import DescriptionField
         >>> class M(BaseModel):
         ...     desc: DescriptionField
         >>> m = M(desc="some long text")

@@ -4,7 +4,7 @@ from datetime import datetime
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from quanttide import (
+from quanttide_core import (
     CreatedAtField,
     DescriptionField,
     IdField,

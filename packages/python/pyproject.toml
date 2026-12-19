@@ -1,7 +1,7 @@
 [project]
-name = "quanttide"
-version = "0.2.0"
-description = "量潮统一入口（Python SDK）——管理各 toolkit 作为插件"
+name = "quanttide-core"
+version = "0.3.0"
+description = "量潮核心标准库（Python SDK）——本地目录、标准字段等共通机制"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
@@ -23,9 +23,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/quanttide/quanttide-index-toolkit"
-Source = "https://github.com/quanttide/quanttide-index-toolkit"
-Tracker = "https://github.com/quanttide/quanttide-index-toolkit/issues"
+Homepage = "https://github.com/quanttide/quanttide-core-toolkit"
+Source = "https://github.com/quanttide/quanttide-core-toolkit"
+Tracker = "https://github.com/quanttide/quanttide-core-toolkit/issues"
 
 [build-system]
 requires = ["hatchling"]
@@ -42,7 +42,7 @@ dev = [
 select = ["E", "F", "I", "N", "W"]
 
 [tool.coverage.run]
-omit = ["src/quanttide/__init__.py"]
+omit = ["src/quanttide_core/__init__.py"]
 
 [tool.coverage.report]
 exclude_lines = [

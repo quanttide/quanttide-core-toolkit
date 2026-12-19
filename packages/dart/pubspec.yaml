@@ -1,0 +1,11 @@
+name: quanttide_core
+description: 量潮核心标准库 Dart 包：跨平台本地目录
+version: 0.1.0
+homepage: https://github.com/quanttide/quanttide-core-toolkit
+repository: https://github.com/quanttide/quanttide-core-toolkit
+
+environment:
+  sdk: ^3.11.5
+
+dev_dependencies:
+  test: ^1.25.0

@@ -1,4 +1,4 @@
-from quanttide.fields import (
+from quanttide_core.fields import (
     CreatedAtField,
     DescriptionField,
     IdField,
@@ -8,7 +8,7 @@ from quanttide.fields import (
     TitleField,
     UpdatedAtField,
 )
-from quanttide.storage import LocalStorage
+from quanttide_core.storage import LocalStorage
 
 __all__ = [
     "LocalStorage",

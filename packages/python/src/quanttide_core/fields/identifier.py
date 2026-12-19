@@ -7,7 +7,7 @@ class IdField:
 
     用法:
         >>> from pydantic import BaseModel
-        >>> from quanttide import IdField
+        >>> from quanttide_core import IdField
         >>> class M(BaseModel):
         ...     id: IdField
         >>> m = M(id="00000000-0000-0000-0000-000000000001")
@@ -27,7 +27,7 @@ class NameField:
 
     用法:
         >>> from pydantic import BaseModel
-        >>> from quanttide import NameField
+        >>> from quanttide_core import NameField
         >>> class M(BaseModel):
         ...     name: NameField
         >>> m = M(name="my-project")
@@ -47,7 +47,7 @@ class OrderField:
 
     用法:
         >>> from pydantic import BaseModel
-        >>> from quanttide import OrderField
+        >>> from quanttide_core import OrderField
         >>> class M(BaseModel):
         ...     order: OrderField
         >>> m = M(order=1)
@@ -67,7 +67,7 @@ class LabelField:
 
     用法:
         >>> from pydantic import BaseModel
-        >>> from quanttide import LabelField
+        >>> from quanttide_core import LabelField
         >>> class M(BaseModel):
         ...     label: LabelField
         >>> m = M(label="Active")

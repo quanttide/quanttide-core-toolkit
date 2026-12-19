@@ -6,7 +6,7 @@
 
 ```python
 from pydantic import BaseModel
-from quanttide import IdField, NameField, TitleField
+from quanttide_core import IdField, NameField, TitleField
 
 class Project(BaseModel):
     id: IdField
@@ -47,7 +47,7 @@ class Project(BaseModel):
 枚举类字段（如 `TypeField`、`StatusField`）将继承 `StrEnum`，由业务模型定义具体枚举值：
 
 ```python
-from quanttide import TypeField
+from quanttide_core import TypeField
 
 class ProjectType(TypeField):
     INTERNAL = "internal"
@@ -74,7 +74,7 @@ except ValidationError as e:
 ```python
 from fastapi import FastAPI
 from pydantic import BaseModel
-from quanttide import IdField, NameField
+from quanttide_core import IdField, NameField
 
 app = FastAPI()
 
