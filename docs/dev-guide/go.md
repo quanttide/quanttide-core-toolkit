@@ -252,11 +252,12 @@ type Config struct {
 	HTTP        *http.Client  // 可选；流式响应可不设超时
 }
 type Request struct {
-	Method string
-	Path   string
-	Query  url.Values
-	Body   any
-	Header http.Header
+	Method  string
+	Path    string
+	Query   url.Values
+	Body    any
+	RawBody []byte // 原始请求体（优先于 Body）
+	Header  http.Header
 }
 type Client struct{ /* ... */ }
 func New(cfg Config) *Client

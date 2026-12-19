@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.0-alpha.4] - 2026-12-19
+
+### Added
+
+- `pkg/upstream` `Request.RawBody`：原始请求体原样转发（不重新 JSON 编码），优先级高于 `Body`
+
 ## [0.1.0-alpha.3] - 2026-12-19
 
 ### Added

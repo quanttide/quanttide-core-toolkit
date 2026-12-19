@@ -118,6 +118,9 @@ func TestDoRawQueryHeaderAndError(t *testing.T) {
 			}
 			w.Header().Set("Content-Type", "text/event-stream")
 			_, _ = w.Write([]byte("event: token\ndata: {}\n\n"))
+		case "/raw-body":
+			body, _ := io.ReadAll(r.Body)
+			_, _ = w.Write(body)
 		case "/nested-error":
 			w.WriteHeader(http.StatusNotFound)
 			_, _ = w.Write([]byte(`{"error":{"code":"not_found","message":"工作区不存在"}}`))
@@ -139,6 +142,21 @@ func TestDoRawQueryHeaderAndError(t *testing.T) {
 	resp.Body.Close()
 	if !strings.Contains(string(raw), "event: token") {
 		t.Fatalf("raw = %q", raw)
+	}
+
+	// RawBody 原样发送，不重新编码
+	resp, err = c.DoRaw(context.Background(), upstream.Request{
+		Method:  http.MethodPost,
+		Path:    "/raw-body",
+		RawBody: []byte(`{"x":1}`),
+	})
+	if err != nil {
+		t.Fatalf("DoRaw raw body: %v", err)
+	}
+	echo, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if string(echo) != `{"x":1}` {
+		t.Fatalf("raw body echo = %q", echo)
 	}
 
 	err = c.GetJSON(context.Background(), "/nested-error", &map[string]string{})

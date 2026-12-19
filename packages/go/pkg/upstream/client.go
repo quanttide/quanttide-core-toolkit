@@ -64,11 +64,12 @@ func New(cfg Config) *Client {
 
 // Request 描述一次上游请求。
 type Request struct {
-	Method string      // HTTP 方法；空串按 GET
-	Path   string      // 相对路径，可含前导斜杠
-	Query  url.Values  // 可选查询参数
-	Body   any         // 非 nil 时按 JSON 发送
-	Header http.Header // 可选额外请求头
+	Method  string      // HTTP 方法；空串按 GET
+	Path    string      // 相对路径，可含前导斜杠
+	Query   url.Values  // 可选查询参数
+	Body    any         // 非 nil 时按 JSON 发送
+	RawBody []byte      // 原始请求体（优先于 Body，不重新编码）
+	Header  http.Header // 可选额外请求头
 }
 
 // APIError 保留上游的状态码、错误码与响应体，交 handler 决定映射成
@@ -95,7 +96,10 @@ func (c *Client) DoRaw(ctx context.Context, req Request) (*http.Response, error)
 		method = http.MethodGet
 	}
 	var reader io.Reader
-	if req.Body != nil {
+	switch {
+	case req.RawBody != nil:
+		reader = bytes.NewReader(req.RawBody)
+	case req.Body != nil:
 		raw, err := json.Marshal(req.Body)
 		if err != nil {
 			return nil, fmt.Errorf("upstream: marshal body: %w", err)
@@ -115,7 +119,7 @@ func (c *Client) DoRaw(ctx context.Context, req Request) (*http.Response, error)
 	if err != nil {
 		return nil, fmt.Errorf("upstream: new request: %w", err)
 	}
-	if req.Body != nil {
+	if req.Body != nil || req.RawBody != nil {
 		httpReq.Header.Set("Content-Type", "application/json")
 	}
 	for key, values := range req.Header {
