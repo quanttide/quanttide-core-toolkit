@@ -9,12 +9,12 @@ import (
 
 // Collection 是某个集合的泛型仓储，实体需带 JSON 字段 "id"。
 type Collection[T any] struct {
-	st   storage.Storage
+	st   Storage
 	name string
 }
 
 // NewCollection 构造集合仓储。
-func NewCollection[T any](st storage.Storage, name string) *Collection[T] {
+func NewCollection[T any](st Storage, name string) *Collection[T] {
 	return &Collection[T]{st: st, name: name}
 }
 

@@ -24,9 +24,24 @@ type Options[T any] struct {
 	Validate func(*T) error
 	// Envelope 选错误体形状，零值为 httpx.Flat。
 	Envelope httpx.Envelope
-	// Mapper 可选；未命中已知错误时用它映射，nil 时回 500 internal_error。
+	// Mapper 可选；设置后所有错误都交给它映射（含校验、解码与未命中错误）。
 	Mapper httpx.ErrorMapper
+	// ETag 可选；返回当前快照 ETag。非空时响应带 ETag 头，Update 校验 If-Match。
+	ETag func() string
 }
+
+// ValidationError 是 Validate 钩子失败的包装；Mapper 可用 errors.As 识别它。
+type ValidationError struct{ Msg string }
+
+func (e *ValidationError) Error() string { return e.Msg }
+
+// 预定义的错误：Mapper 可用 errors.Is 识别。
+var (
+	// ErrInvalidBody 表示请求体解码/合并失败。
+	ErrInvalidBody = errors.New("invalid body")
+	// ErrPreconditionFailed 表示 ETag 未命中（If-Match 不匹配）。
+	ErrPreconditionFailed = errors.New("etag mismatch")
+)
 
 // Handler 是某个资源的 CRUD 处理器。
 type Handler[T any] struct {
@@ -62,6 +77,7 @@ func (h *Handler[T]) List(w http.ResponseWriter, _ *http.Request) {
 		h.writeError(w, err)
 		return
 	}
+	h.writeETag(w)
 	httpx.WriteJSON(w, http.StatusOK, items)
 }
 
@@ -69,7 +85,7 @@ func (h *Handler[T]) List(w http.ResponseWriter, _ *http.Request) {
 func (h *Handler[T]) Create(w http.ResponseWriter, r *http.Request) {
 	var entity T
 	if err := decodeJSON(r, &entity); err != nil {
-		httpx.WriteError(w, h.opts.Envelope, http.StatusBadRequest, "invalid_request", "请求体不是合法 JSON")
+		h.writeError(w, ErrInvalidBody)
 		return
 	}
 	if err := h.validate(&entity); err != nil {
@@ -81,6 +97,7 @@ func (h *Handler[T]) Create(w http.ResponseWriter, r *http.Request) {
 		h.writeError(w, err)
 		return
 	}
+	h.writeETag(w)
 	httpx.WriteJSON(w, http.StatusCreated, created)
 }
 
@@ -92,12 +109,17 @@ func (h *Handler[T]) Get(w http.ResponseWriter, r *http.Request) {
 		h.writeError(w, err)
 		return
 	}
+	h.writeETag(w)
 	httpx.WriteJSON(w, http.StatusOK, entity)
 }
 
 // Update 更新实体；MergePatch 为真时按补丁合并。
 func (h *Handler[T]) Update(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
+	if h.opts.ETag != nil && !httpx.IfMatchOK(r, h.opts.ETag()) {
+		h.writeError(w, ErrPreconditionFailed)
+		return
+	}
 
 	var entity T
 	if h.opts.MergePatch {
@@ -108,15 +130,15 @@ func (h *Handler[T]) Update(w http.ResponseWriter, r *http.Request) {
 		}
 		merged, err := mergeJSON(existing, r)
 		if err != nil {
-			httpx.WriteError(w, h.opts.Envelope, http.StatusBadRequest, "invalid_request", "请求体不是合法 JSON")
+			h.writeError(w, ErrInvalidBody)
 			return
 		}
 		if err := json.Unmarshal(merged, &entity); err != nil {
-			httpx.WriteError(w, h.opts.Envelope, http.StatusBadRequest, "invalid_request", "合并结果无法解析")
+			h.writeError(w, ErrInvalidBody)
 			return
 		}
 	} else if err := decodeJSON(r, &entity); err != nil {
-		httpx.WriteError(w, h.opts.Envelope, http.StatusBadRequest, "invalid_request", "请求体不是合法 JSON")
+		h.writeError(w, ErrInvalidBody)
 		return
 	}
 
@@ -129,6 +151,7 @@ func (h *Handler[T]) Update(w http.ResponseWriter, r *http.Request) {
 		h.writeError(w, err)
 		return
 	}
+	h.writeETag(w)
 	httpx.WriteJSON(w, http.StatusOK, updated)
 }
 
@@ -138,33 +161,44 @@ func (h *Handler[T]) Delete(w http.ResponseWriter, r *http.Request) {
 		h.writeError(w, err)
 		return
 	}
+	h.writeETag(w)
 	httpx.WriteNoContent(w)
 }
-
-// validationError 包装 Validate 失败，映射成 400。
-type validationError struct{ msg string }
-
-func (e *validationError) Error() string { return e.msg }
 
 func (h *Handler[T]) validate(v *T) error {
 	if h.opts.Validate == nil {
 		return nil
 	}
 	if err := h.opts.Validate(v); err != nil {
-		return &validationError{msg: err.Error()}
+		return &ValidationError{Msg: err.Error()}
 	}
 	return nil
 }
 
+func (h *Handler[T]) writeETag(w http.ResponseWriter) {
+	if h.opts.ETag == nil {
+		return
+	}
+	if etag := h.opts.ETag(); etag != "" {
+		w.Header().Set("ETag", etag)
+	}
+}
+
 func (h *Handler[T]) writeError(w http.ResponseWriter, err error) {
-	var ve *validationError
+	if h.opts.Mapper != nil {
+		httpx.WriteMapped(w, h.opts.Envelope, h.opts.Mapper, err)
+		return
+	}
+	var ve *ValidationError
 	switch {
 	case errors.Is(err, storage.ErrNotFound):
 		httpx.WriteError(w, h.opts.Envelope, http.StatusNotFound, "not_found", "资源不存在")
+	case errors.Is(err, ErrPreconditionFailed):
+		httpx.WritePreconditionFailed(w, h.opts.Envelope)
 	case errors.As(err, &ve):
-		httpx.WriteError(w, h.opts.Envelope, http.StatusBadRequest, "invalid_request", ve.msg)
-	case h.opts.Mapper != nil:
-		httpx.WriteMapped(w, h.opts.Envelope, h.opts.Mapper, err)
+		httpx.WriteError(w, h.opts.Envelope, http.StatusBadRequest, "invalid_request", ve.Msg)
+	case errors.Is(err, ErrInvalidBody):
+		httpx.WriteError(w, h.opts.Envelope, http.StatusBadRequest, "invalid_request", "请求体不是合法 JSON")
 	default:
 		httpx.WriteError(w, h.opts.Envelope, http.StatusInternalServerError, "internal_error", err.Error())
 	}

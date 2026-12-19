@@ -200,8 +200,17 @@ func New(cfg Config) (Storage, error) // 工厂，按 Driver 选驱动
 给 `qtcloud-course` / `qtcloud-learn` 的 `BaseStore[T]` 一个统一种子，把「JSON 编解码 + 集合读写」沉下来（ETag 走 `storage` 对象面）：
 
 ```go
+// Storage 是 Collection 所需的最小集合存储接口；storage.Storage 满足它，
+// 服务也可用自己的持久化适配器（保留旧快照格式）。
+type Storage interface {
+	List(collection string) ([]byte, error)
+	Get(collection, id string) ([]byte, error)
+	Put(collection, id string, data []byte) error
+	Delete(collection, id string) error
+}
+
 type Collection[T any] struct{ /* Storage + 集合名 */ }
-func NewCollection[T any](st storage.Storage, name string) *Collection[T]
+func NewCollection[T any](st Storage, name string) *Collection[T]
 func (c *Collection[T]) List() ([]*T, error)
 func (c *Collection[T]) Get(id string) (*T, error)   // ErrNotFound 原样上抛
 func (c *Collection[T]) Create(v *T) (*T, error)
@@ -228,8 +237,13 @@ type Options[T any] struct {
 	MergePatch bool                        // PUT 按合并语义，仅覆盖出现字段
 	Validate   func(*T) error              // 业务校验；返回错误即 400
 	Envelope   httpx.Envelope
-	Mapper     httpx.ErrorMapper           // 可选，默认 not_found/bad_request
+	Mapper     httpx.ErrorMapper           // 设置后所有错误（含校验/解码）都交给它映射
+	ETag       func() string               // 可选：响应带 ETag，Update 校验 If-Match
 }
+
+// Mapper 可用 errors.As / errors.Is 识别这些类型与哨兵：
+// *ValidationError、ErrInvalidBody、ErrPreconditionFailed、storage.ErrNotFound
+type ValidationError struct{ Msg string }
 
 type Handler[T any] struct{ /* ... */ }
 func NewHandler[T any](repo Repository[T], opts Options[T]) *Handler[T]

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.0-alpha.5] - 2026-12-19
+
+### Changed
+
+- `pkg/repo` `Collection` 改为依赖最小集存储接口 `repo.Storage`（List/Get/Put/Delete），`storage.Storage` 仍满足；服务可保留旧快照持久化适配器
+- `pkg/crud` `Options.Mapper` 设置后接管全部错误（含校验、解码与未命中）；新增 `ValidationError`、`ErrInvalidBody`、`ErrPreconditionFailed` 供 `errors.As`/`errors.Is` 识别
+- `pkg/crud` `Options.ETag`：响应带 `ETag` 头，`Update` 按 `If-Match` 校验
+
 ## [0.1.0-alpha.4] - 2026-12-19
 
 ### Added

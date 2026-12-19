@@ -3,11 +3,14 @@ package crud_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/crud"
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
 	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/repo/memory"
 )
 
@@ -148,3 +151,94 @@ type validationErr struct{}
 func (validationErr) Error() string { return "name required" }
 
 var errValidation = validationErr{}
+
+type mapperFunc func(error) (int, string, string)
+
+func (f mapperFunc) Map(err error) (int, string, string) { return f(err) }
+
+func TestCRUDMapperAndETag(t *testing.T) {
+	store := memory.NewCollection[item]("item")
+	etag := `"v1"`
+	h := crud.NewHandler[item](store, crud.Options[item]{
+		Envelope: httpx.Flat,
+		Validate: func(v *item) error {
+			if v.Name == "" {
+				return errValidation
+			}
+			return nil
+		},
+		ETag: func() string { return etag },
+		Mapper: mapperFunc(func(err error) (int, string, string) {
+			var ve *crud.ValidationError
+			switch {
+			case errors.As(err, &ve):
+				return http.StatusBadRequest, ve.Msg, ve.Msg
+			case errors.Is(err, crud.ErrInvalidBody):
+				return http.StatusBadRequest, "invalid body", "invalid body"
+			case errors.Is(err, crud.ErrPreconditionFailed):
+				return http.StatusPreconditionFailed, "etag mismatch", "etag mismatch"
+			default:
+				return http.StatusInternalServerError, "internal_error", err.Error()
+			}
+		}),
+	})
+	mux := http.NewServeMux()
+	h.Register(mux, "/items")
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	resp := doJSON(t, srv.URL+"/items", http.MethodPost, `{"name":""}`)
+	if resp.Code != http.StatusBadRequest || !strings.Contains(resp.Body.String(), "name required") {
+		t.Fatalf("validation = %d %s", resp.Code, resp.Body.String())
+	}
+	resp = doJSON(t, srv.URL+"/items", http.MethodPost, `{`)
+	if resp.Code != http.StatusBadRequest || !strings.Contains(resp.Body.String(), "invalid body") {
+		t.Fatalf("invalid body = %d %s", resp.Code, resp.Body.String())
+	}
+	resp = doJSON(t, srv.URL+"/items", http.MethodPost, `{"name":"alpha"}`)
+	if resp.Code != http.StatusCreated {
+		t.Fatalf("create = %d", resp.Code)
+	}
+	createReq, _ := http.NewRequest(http.MethodPost, srv.URL+"/items", strings.NewReader(`{"name":"alpha"}`))
+	createResp, err := http.DefaultClient.Do(createReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := createResp.Header.Get("ETag"); got != etag {
+		t.Fatalf("ETag = %q, want %q", got, etag)
+	}
+	var created item
+	_ = json.Unmarshal([]byte(readBody(createResp)), &created)
+
+	req, _ := http.NewRequest(http.MethodPut, srv.URL+"/items/"+created.ID, strings.NewReader(`{"name":"beta"}`))
+	req.Header.Set("If-Match", `"stale"`)
+	resp2, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := readBody(resp2)
+	if resp2.StatusCode != http.StatusPreconditionFailed || !strings.Contains(body, "etag mismatch") {
+		t.Fatalf("stale If-Match = %d %s", resp2.StatusCode, body)
+	}
+
+	req, _ = http.NewRequest(http.MethodPut, srv.URL+"/items/"+created.ID, strings.NewReader(`{"name":"beta"}`))
+	req.Header.Set("If-Match", etag)
+	resp2, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp2.Body.Close()
+	if resp2.StatusCode != http.StatusOK {
+		t.Fatalf("matching If-Match = %d", resp2.StatusCode)
+	}
+	if got := resp2.Header.Get("ETag"); got != etag {
+		t.Fatalf("update ETag = %q, want %q", got, etag)
+	}
+}
+
+func readBody(resp *http.Response) string {
+	defer resp.Body.Close()
+	b := new(bytes.Buffer)
+	_, _ = b.ReadFrom(resp.Body)
+	return b.String()
+}
