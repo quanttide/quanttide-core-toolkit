@@ -15,6 +15,7 @@
 - 新增 Go 包 `packages/go`（`0.1.0-alpha.1`）、TypeScript 包 `packages/typescript`（`0.1.0-alpha.1`）、Dart 包 `packages/dart`（`0.1.0-alpha.1`）、Rust 包 `packages/rust`（`0.1.0-alpha.1`）、React 绑定包 `packages/react`（`0.1.0-alpha.1`）：一律空骨架，只留包声明与空入口，无实现
 - 新增质量门禁 `verify-{go,typescript,dart,rust,react}.yml`
 - 补仓库根 `LICENSE`（Apache-2.0，与各包一致）
+- 新增 Go 服务端核心框架规划 [`docs/dev-guide/go.md`](docs/dev-guide/go.md)：收口 provider 的 router / handler / storage 等样板（`httpx`、`config`、`server`、`storage`、`storage/oss`、`repo`、`crud`、`upstream`），持久层统一命名 Storage
 
 ### Removed
 
