@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.0-alpha.6] - 2026-12-21
+
+### Changed
+
+- `pkg/storage` `NewID` 改为生成 UUID v4，不再返回 32 位十六进制：规格里的记录 id 一律是 UUID，`repo.Collection.Create`、`storage.Create` 与 OSS 驱动的临时键都跟着换成 UUID
+
 ## [0.1.0-alpha.5] - 2026-12-19
 
 ### Changed

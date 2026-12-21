@@ -38,11 +38,16 @@ func newFileStorage(cfg Config) (Storage, error) {
 	return &fileStorage{root: abs}, nil
 }
 
-// NewID 生成一个随机的 16 字节十六进制 ID，供仓储与驱动共用。
+// NewID 生成一个 UUID v4 字符串，供仓储与驱动共用。
+//
+// 规格里的记录 id 一律是 UUID，仓储新建与驱动的临时键都用它，不再生成
+// 32 位十六进制。
 func NewID() string {
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
-	return hex.EncodeToString(b)
+	b[6] = (b[6] & 0x0f) | 0x40
+	b[8] = (b[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }
 
 // objectKey 去掉前导斜杠。

@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -206,5 +207,21 @@ func TestDeletePrefix(t *testing.T) {
 func TestUnknownDriver(t *testing.T) {
 	if _, err := storage.New(storage.Config{Driver: "nope"}); err == nil {
 		t.Fatal("未知驱动应报错")
+	}
+}
+
+// NewID 生成 UUID v4：规格里的记录 id 一律是 UUID，仓储新建也走它。
+func TestNewIDIsUUIDv4(t *testing.T) {
+	pattern := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
+	seen := make(map[string]bool, 100)
+	for i := 0; i < 100; i++ {
+		id := storage.NewID()
+		if !pattern.MatchString(id) {
+			t.Fatalf("NewID 不是 UUID v4：%q", id)
+		}
+		if seen[id] {
+			t.Fatalf("NewID 重复：%q", id)
+		}
+		seen[id] = true
 	}
 }
