@@ -21,6 +21,7 @@
 ### Removed
 
 - 五个新语言包中原先照搬 python 旧方案的实现全部清掉（六类目录、平台默认路径、环境变量覆写、`vendor` 选项及其测试）——旧方案不往新语言上搬，等 core 的新方案定下来再收
+- 移除本地规划文件 `packages/python/TODO.md` 与 `packages/flutter/TODO.md`（未决项迁至 provider plan：`quanttide-core-toolkit` / `python` / `v0.3.0` 与 `flutter` / `v0.2.0-alpha.2`）
 
 ### Notes
 
