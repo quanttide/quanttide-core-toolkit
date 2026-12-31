@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 
@@ -95,15 +96,62 @@ func (s *ossStorage) List(collection string) ([]byte, error) {
 	}
 
 	sort.Strings(keys)
+	raws, err := fetchAll(keys, listReadWorkers, s.GetObject)
+	if err != nil {
+		return nil, fmt.Errorf("storage: list %s: %w", collection, err)
+	}
 	items := make([]json.RawMessage, 0, len(keys))
-	for _, key := range keys {
-		raw, err := s.GetObject(key)
-		if err != nil {
-			return nil, fmt.Errorf("storage: read %s: %w", key, err)
-		}
+	for _, raw := range raws {
 		items = append(items, json.RawMessage(raw))
 	}
 	return json.Marshal(items)
+}
+
+// listReadWorkers 是集合 List 读取对象的并发上限：集合 List 先列键再逐个读对象，
+// 串行读取的耗时随记录数线性增长；固定小并发即可把往返摊平且不打爆 OSS 连接。
+const listReadWorkers = 16
+
+// fetchAll 以固定并发调用 fetch 读取 keys，结果顺序与 keys 一致；
+// 任一失败按 keys 顺序返回首个错误，不返回部分结果。
+func fetchAll(keys []string, workers int, fetch func(string) ([]byte, error)) ([][]byte, error) {
+	if len(keys) == 0 {
+		return [][]byte{}, nil
+	}
+	if workers < 1 {
+		workers = 1
+	}
+	if workers > len(keys) {
+		workers = len(keys)
+	}
+	out := make([][]byte, len(keys))
+	errs := make([]error, len(keys))
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for idx := range jobs {
+				raw, err := fetch(keys[idx])
+				if err != nil {
+					errs[idx] = err
+					continue
+				}
+				out[idx] = raw
+			}
+		}()
+	}
+	for i := range keys {
+		jobs <- i
+	}
+	close(jobs)
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 func (s *ossStorage) Get(collection, id string) ([]byte, error) {
