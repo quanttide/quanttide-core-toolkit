@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.0-alpha.7] - 2026-12-31
+
+### Fixed
+
+- `pkg/storage/oss` 集合 `List` 改为固定 16 并发读取对象（结果按 key 排序、任一读取失败返回首个错误）：修复记录数增长后逐个串行 `GetObject` 造成的列表延迟（provider 经网关约 1s 超时截断的 504）
+
 ## [0.1.0-alpha.6] - 2026-12-21
 
 ### Changed
